@@ -45,6 +45,7 @@ These reviewers cover specialized runtime behavior. Structural and maintainabili
 | Persona | Agent | Select when diff touches... |
 |---------|-------|---------------------------|
 | `frontend-races` | `frontend-races-reviewer` | Browser UI code in any framework (React, Turbo/Stimulus, plain DOM, or others) whose changed behavior can race: async fetches or polling that update UI state, timers or animation loops, event listeners, component or controller lifecycle and cleanup, or interactions that can overlap |
+| `swift-ios` | `swift-ios-reviewer` | Swift files, SwiftUI views, UIKit controllers, `.entitlements`, `PrivacyInfo.xcprivacy`, `.xcdatamodeld`, `Package.swift`, `Package.resolved`, storyboards, XIBs, or semantic build-setting / target-membership / code-signing changes in `.pbxproj` |
 
 ## CE Conditional Local Prompt Assets (migration-specific)
 
