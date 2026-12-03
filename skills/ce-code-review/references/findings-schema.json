@@ -107,6 +107,10 @@
           "pre_existing": {
             "type": "boolean",
             "description": "True if this issue exists in unchanged code unrelated to the current diff"
+          },
+          "local_only": {
+            "type": "boolean",
+            "description": "True when the finding relies on a design doc the user keeps private. Consumers may apply its fix but never file it to a tracker or quote it in a commit message, PR or MR description, or comment. Omit when false."
           }
         }
       }

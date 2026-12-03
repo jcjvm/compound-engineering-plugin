@@ -96,7 +96,7 @@ After the final artifact write returns, emit the final response immediately. The
 
 ### JSON output format (`mode:agent` only)
 
-The shape is defined once, in `references/modes-and-output.md` (## JSON output format). On the full path fill every field there from the merged findings and Coverage; `reviewers` lists the dispatched roster.
+The shape is defined once, in `references/modes-and-output.md` (## JSON output format). On the full path fill every field there from the merged findings and Coverage; `reviewers` lists the dispatched roster. Copy `finish-input.json`'s `design_docs` into `coverage.design_docs` when it has any entry.
 
 ## Quality Gates
 

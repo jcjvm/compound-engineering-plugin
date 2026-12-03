@@ -132,6 +132,18 @@ fi
 
 Remote scope always passes both endpoint flags, even when a best-effort fetch left one value empty; the helper then refuses to compute rather than comparing the fetched base to the unrelated local worktree. Load the JSON result. `hard_block_full` is a floor for the Review depth gate in `references/modes-and-output.md`; it covers the named hard-block classes, uncounted files, and a `size_band` of `large` (executable non-test changed lines at the full floor). `silent_pass_classes` names guards for consequence assessment under that gate, not a depth floor. Neither awards lite, and a count below the floor decides nothing on its own. Whole-file deletions are not in any of the line counts above: the helper lists them in `deleted_files`, counts their executable non-test lines in `deleted_exec_nontest_lines`, and bands that count in `deleted_band` (`none`, `small`, or `large`), which the gate reads. `signals` are path heuristics, not selection decisions and not a lite block. After this stage, apply that gate before reading any later reference. On the full spine, Stage 3 still judges content-based risk such as auth, payments, mutation, external I/O, concurrency, and process execution. Use `test_files_changed`, `agent_surface`, `has_learnings_corpus`, and `declared_packs` as inputs to the conditions that select generic reviewers, not as automatic spawn decisions. `declared_packs` reports whether the local CE config names any Compound Pack, read from the config alone (nothing is resolved, so `pack_roots` is always 0); the learnings selection rule in `references/persona-catalog.md` decides what that fact selects on the full spine, and `references/depth-paths.md` decides how the lite and focused paths use it. It describes the local checkout, so the helper evaluates it only in local scope: in remote scope it is `null` and no resolver runs. In local scope, `null` means the helper could not tell; read the config's `packs:` key yourself.
 
+Then resolve which design doc governs the changed files, in every scope. Pipe the same helper call into the design-doc resolver, so changed file names go from git to the resolver without passing through a command line, and keep its JSON as `design_docs` in working state. Never type changed paths into this command yourself:
+
+```bash
+if [ "$SCOPE_MODE" = "pr-remote" ] || [ "$SCOPE_MODE" = "branch-remote" ]; then
+  "$PY" "$SKILL_DIR/scripts/review-scope.py" --base "${DIFF_A:-}" --head "${DIFF_B:-}" --docs-root "<root>";
+else
+  "$PY" "$SKILL_DIR/scripts/review-scope.py" --base "$DIFF_A" --docs-root "<root>";
+fi | "$PY" "$SKILL_DIR/scripts/design-doc-resolve.py" --scope-json --repo "$(git rev-parse --show-toplevel)"
+```
+
+It reads the user's private list (`$DESIGN_SYSTEMS_FILE`, default `~/.agents/design-systems.yaml`) and falls back to a `design.md` or `DESIGN.md` at the repo root. An empty `records` list means no design review for this change. Each record has `status` (`listed`, `fallback` or `missing`), `doc`, `name`, `scoped_files` and `local_only`. `references/select-and-route.md` and `references/depth-paths.md` decide what each record selects; report `errors` once in Coverage. When the command yields no JSON, design review is unresolved for this run: say so in Coverage, never treat it as an empty result.
+
 ### Stage 1c: Map criteria files to changed paths
 
 **Goal:** the mapping that pairs each criteria file governing this change with the changed files it governs. Paths, not contents. Both depth paths consume it: the lite path checks the diff against it in context, and Stage 3b decides the `project-standards` dispatch from it.

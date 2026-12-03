@@ -1157,6 +1157,7 @@ describe("ce-code-review contract", () => {
       "previous-comments-reviewer",
       "frontend-races-reviewer",
       "swift-ios-reviewer",
+      "design-system-reviewer",
       "agent-native-reviewer",
     ]
 
@@ -1180,7 +1181,7 @@ describe("ce-code-review contract", () => {
       "skills/ce-code-review/references/persona-catalog.md",
     )
 
-    for (const agent of ["frontend-races-reviewer", "swift-ios-reviewer"]) {
+    for (const agent of ["frontend-races-reviewer", "swift-ios-reviewer", "design-system-reviewer"]) {
       expect(content).toContain(agent)
       expect(catalog).toContain(agent)
     }
@@ -1199,6 +1200,108 @@ describe("ce-code-review contract", () => {
     expect(content).not.toContain("## Language-Agnostic")
   })
 
+  test("design-system reviewer is wired to the design-doc resolver and keeps findings local", async () => {
+    const scope = await readRepoFile("skills/ce-code-review/references/scope.md")
+    const route = await readRepoFile("skills/ce-code-review/references/select-and-route.md")
+    const dispatch = await readRepoFile("skills/ce-code-review/references/dispatch-reviewers.md")
+    const depth = await readRepoFile("skills/ce-code-review/references/depth-paths.md")
+    const catalog = await readRepoFile("skills/ce-code-review/references/persona-catalog.md")
+    const persona = await readRepoFile(personaPromptPath("design-system-reviewer"))
+
+    expect(catalog).toMatch(/\| `design-system` \| `design-system-reviewer` \|/)
+    expect(scope).toContain("scripts/design-doc-resolve.py")
+    expect(route).toContain("scripts/design-doc-resolve.py")
+    expect(route).toMatch(/status `missing` never selects it: add `design review: not run/)
+    expect(route).toContain("local_only")
+    expect(dispatch).toContain("<design-docs>")
+    expect(depth).toContain("scripts/design-doc-resolve.py")
+    expect(depth).toContain("references/personas/design-system-reviewer.md")
+    expect(depth).toContain("design review: not run for")
+
+    expect(persona).toContain("Enforced by lint")
+    expect(persona).toContain("Every finding cites the doc")
+    expect(persona).toContain("## Findings stay local")
+    // The persona carries method only, never a project's rules: no repo paths or component names.
+    expect(persona).not.toMatch(/\b(?:src|app|repos|components)\/[\w-]/)
+    // Private project terms stay out of this public repo; set them locally to check them too.
+    const privateTerms = (process.env.DESIGN_REVIEW_PRIVATE_TERMS ?? "").split(",").map((t) => t.trim()).filter(Boolean)
+    for (const term of privateTerms) {
+      expect(persona.toLowerCase()).not.toContain(term.toLowerCase())
+    }
+  })
+
+  test("ce-work and lfg never file or quote local_only review findings", async () => {
+    for (const file of [
+      "skills/ce-work/references/review-findings-followup.md",
+      "skills/ce-work/references/tracker-defer.md",
+      "skills/lfg/references/tracker-defer.md",
+    ]) {
+      const content = await readRepoFile(file)
+      expect(content).toContain("local_only: true")
+      expect(content).toMatch(/never file/i)
+    }
+    // Every path that writes residual findings to a PR body or tracker excludes them.
+    const lfg = await readRepoFile("skills/lfg/references/review-followup.md")
+    expect(lfg).toContain("Local-only findings stay out of every record below")
+    expect(lfg).toContain("local_only: [...]")
+    const shipping = await readRepoFile("skills/ce-work/references/shipping-workflow.md")
+    expect(shipping).toContain("A local-only finding")
+    expect(shipping).toContain("except local-only findings, which never appear in the PR")
+  })
+
+  test("local_only travels per finding into mode:agent JSON", async () => {
+    const schema = JSON.parse(await readRepoFile("skills/ce-code-review/references/findings-schema.json"))
+    expect(schema.properties.findings.items.properties.local_only.type).toBe("boolean")
+    expect(await readRepoFile("skills/ce-code-review/references/modes-and-output.md")).toContain(
+      "`independent_reviewers`, and `local_only` when true",
+    )
+    expect(await readRepoFile("skills/ce-code-review/references/finish-merge.md")).toContain(
+      "carries `local_only: true` when any merged candidate does",
+    )
+    expect(await readRepoFile("skills/ce-code-review/references/personas/design-system-reviewer.md")).toContain(
+      'set `"local_only": true` on every finding',
+    )
+    const scope = await readRepoFile("skills/ce-code-review/references/scope.md")
+    expect(scope).toContain("design-doc-resolve.py\" --scope-json")
+    expect(scope).not.toMatch(/printf[^\n]*design-doc-resolve/)
+  })
+
+  test("design review gaps from live checks stay closed", async () => {
+    const modes = await readRepoFile("skills/ce-code-review/references/modes-and-output.md")
+    const depth = await readRepoFile("skills/ce-code-review/references/depth-paths.md")
+    const route = await readRepoFile("skills/ce-code-review/references/select-and-route.md")
+    const persona = await readRepoFile(personaPromptPath("design-system-reviewer"))
+
+    // A caller can read the design-doc outcome, including which docs are local_only, from mode:agent JSON.
+    expect(modes).toContain("`coverage.design_docs`")
+    expect(modes).toMatch(/`local_only` \(names whose findings stay local\)/)
+    expect(await readRepoFile("skills/ce-code-review/references/finish-input.md")).toContain('"design_docs": {')
+    expect(await readRepoFile("skills/ce-code-review/references/finish-report.md")).toContain("into `coverage.design_docs`")
+
+    // Text that relies on a local_only doc never travels in an unflagged list.
+    expect(persona).toContain("never goes in `residual_risks` or `testing_gaps`")
+    expect(depth).toContain("never goes in `residual_risks` or `testing_gaps`")
+
+    // Lite credits design findings to the design-system method and does not lean on template or synthesis.
+    expect(depth).toContain('`reviewers: ["design-system"]`')
+    expect(modes).toContain('plus `"design-system"` when lite judged a design doc')
+    expect(persona).toContain("On the lite path")
+
+    // A missing doc names its reason and never prints the doc's path.
+    for (const text of [route, depth]) {
+      expect(text).toContain("design review: not run for <name> (design doc <reason>; check the design-systems list)")
+      expect(text).not.toContain("doc unreadable: <doc>")
+    }
+  })
+
+  test("ce-code-review has no path that posts review comments", async () => {
+    const root = path.join(process.cwd(), "skills/ce-code-review")
+    for await (const file of new Bun.Glob("**/*").scan({ cwd: root, absolute: true, dot: true })) {
+      const content = await readFile(file, "utf8")
+      expect(content).not.toMatch(/gh pr comment|gh pr review --(comment|approve|request-changes)|glab mr note|gh api [^\n]*\/(comments|reviews)\b[^\n]*(-X POST|--method POST|-f body)/)
+    }
+  })
+
   test("conditional reviewer prompts follow the structured findings contract", async () => {
     const reviewers = [
       {
@@ -1208,6 +1311,10 @@ describe("ce-code-review contract", () => {
       {
         path: personaPromptPath("swift-ios-reviewer"),
         reviewer: "swift-ios",
+      },
+      {
+        path: personaPromptPath("design-system-reviewer"),
+        reviewer: "design-system",
       },
       {
         path: personaPromptPath("agent-native-reviewer"),
@@ -1249,6 +1356,7 @@ describe("ce-code-review contract", () => {
       "previous-comments-reviewer",
       "frontend-races-reviewer",
       "swift-ios-reviewer",
+      "design-system-reviewer",
       "agent-native-reviewer",
     ]
 

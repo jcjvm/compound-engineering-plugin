@@ -2,6 +2,8 @@
 
 This reference covers how Defer actions file tickets in the project's tracker. `ce-code-review`'s `SKILL.md` loads it in three places: when Interactive mode's routing question needs to decide whether to offer option C (File tickets), when the walk-through's Defer option executes, and when the bulk-preview of option C is shown. Autonomous callers such as `lfg` also load it to file leftover actionable findings without user prompts; see Execution Modes below.
 
+**Local-only findings are never filed.** A finding is local-only when it carries `local_only: true`, or, for markdown review output, when the review's Coverage says that reviewer's findings are `local_only` (the `design-system` reviewer for a doc the user keeps private). Never file those findings in any tier, in either mode, and never quote them in a commit message, PR or MR description, or comment. They stay in the review report only. In Interactive mode, do not offer Defer for them. In Non-interactive mode, leave them out of `filed`, `failed` and `no_sink`, and return them as `local_only: [{ finding_id, title }]` so the caller keeps them in the local report.
+
 ---
 
 ## Execution Modes
@@ -23,7 +25,7 @@ Used by autonomous callers like `lfg` that must not prompt. All blocking questio
 - No confirmation on the first generic-label Defer; proceed directly.
 - On execution failure, automatically fall to the next tier without prompting. Record the failure.
 - On total chain exhaustion (every tier failed or no sink available), return findings in the `no_sink` bucket so the caller can record them somewhere else (e.g., inline them in a PR description).
-- Return a structured result: `{ filed: [{ finding_id, tracker, url }], failed: [{ finding_id, tracker, reason }], no_sink: [{ finding_id, title, severity, file, line }] }`.
+- Return a structured result: `{ filed: [{ finding_id, tracker, url }], failed: [{ finding_id, tracker, reason }], no_sink: [{ finding_id, title, severity, file, line }], local_only: [{ finding_id, title }] }`.
 
 The caller decides how to show the result to the user. The non-interactive mode treats "no sink available" as a data-producing outcome, not a prompt trigger.
 

@@ -120,6 +120,9 @@ def merge_group(group: list[tuple[dict[str, Any], str, tuple[str, ...]]]) -> dic
             merged["suggested_fix"] = finding["suggested_fix"]
         if not merged.get("settled_conflict") and finding.get("settled_conflict"):
             merged["settled_conflict"] = finding["settled_conflict"]
+        # A finding that relies on a private design doc stays private once merged.
+        if finding.get("local_only") is True:
+            merged["local_only"] = True
 
     confidence = max(item[0]["confidence"] for item in group)
     has_first_evidence = nonempty_string(merged.get("first_evidence"))
