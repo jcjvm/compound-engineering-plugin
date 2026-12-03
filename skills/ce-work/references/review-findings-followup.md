@@ -38,6 +38,8 @@ For human-facing shipping, invoke `ce-code-review` without `mode:agent` if markd
 - Full finding detail when needed: `review.json` / artifact `findings`, or `{reviewer}.json` for `why_it_matters` and `evidence`
 - Stable finding `#`: reuse it in commits, in the record of unapplied findings (PR section or tracker ticket), and in subagent prompts
 
+**Local-only findings.** A finding is local-only when it carries `local_only: true`, or, for markdown review output, when the review's Coverage says that reviewer's findings are `local_only` (the `design-system` reviewer for a doc the user keeps private). You may apply their fixes, but never file them to a tracker or quote them in a commit message, PR or MR description, or comment. A commit that applies one says `fix(review): apply local review findings` with no finding text. Unresolved `local_only` findings stay in the local review report and the Residual Work Gate lists them as local only; they are never deferred to a tracker.
+
 ## Check findings before applying fixes
 
 The calling agent decides which findings are valid and which fixes it has permission to apply. Verify each finding against the evidence and the requested outcome. Reject incorrect claims, problems with no supporting evidence, and preferences whose benefit does not justify the change. Record why they were rejected; do not carry them forward as unfinished work.

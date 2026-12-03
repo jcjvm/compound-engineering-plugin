@@ -1146,6 +1146,29 @@ describe("ce-code-review deterministic mechanics", () => {
     expect(merged.suppressed_by_confidence).toEqual({ "50": 1 })
   })
 
+  test("a merged finding stays local_only when any merged source is local_only", () => {
+    const base = {
+      title: "Raw button bypasses the primary button", file: "src/page.tsx", line: 12,
+      autofix_class: "manual", owner: "downstream-resolver", requires_verification: false,
+      pre_existing: false, first_evidence: "src/page.tsx:12 -- <button className=",
+    }
+    const returns = [
+      { reviewer: "correctness", findings: [{ ...base, severity: "P1", confidence: 100 }], residual_risks: [], testing_gaps: [] },
+      {
+        reviewer: "design-system",
+        findings: [{ ...base, severity: "P2", confidence: 75, local_only: true }],
+        residual_risks: [],
+        testing_gaps: [],
+      },
+    ]
+    const result = run("python3", [FINDINGS_SCRIPT], undefined, JSON.stringify(returns))
+    expect(result.status).toBe(0)
+    const merged = JSON.parse(result.stdout)
+    expect(merged.findings).toHaveLength(1)
+    expect(merged.findings[0].severity).toBe("P1")
+    expect(merged.findings[0].local_only).toBe(true)
+  })
+
   test("findings helper keeps settled decisions, caps fast-pass, and sorts by confidence", () => {
     const returns = [
       {

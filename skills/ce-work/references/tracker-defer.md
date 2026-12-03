@@ -2,6 +2,8 @@
 
 This reference covers how residual actionable findings are filed in the project's tracker. Loaded by caller workflows (for example `ce-work` Residual Work Gate, or `lfg` residual handling), not by `ce-code-review`, which stops after the report.
 
+**Local-only findings are never filed.** A finding is local-only when it carries `local_only: true`, or, for markdown review output, when the review's Coverage says that reviewer's findings are `local_only` (the `design-system` reviewer for a doc the user keeps private). Never file those findings in any tier, in either mode, and never quote them in a commit message, PR or MR description, or comment. They stay in the review report only. In Interactive mode, do not offer Defer for them. In Non-interactive mode, leave them out of `filed`, `failed` and `no_sink`, and return them as `local_only: [{ finding_id, title }]` so the caller keeps them in the local report.
+
 ---
 
 ## Execution Modes
