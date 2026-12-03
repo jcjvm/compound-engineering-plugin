@@ -8,7 +8,8 @@ changed files, and prints one JSON object to stdout:
 
     {"records": [{"status": "listed"|"fallback"|"missing", "doc": "/abs",
                   "name": "web-app"|null, "scoped_files": [...],
-                  "local_only": bool}],
+                  "local_only": bool,
+                  "reason": "not found"|"not readable"}],   # missing only
      "errors": [...]}
 
 A repo with no matching list entry falls back to a `design.md` / `DESIGN.md`
@@ -228,13 +229,18 @@ def resolve(repo: str, changed: list[str], list_path: str) -> dict:
         if not scoped:
             continue
         doc = os.path.expanduser(entry["doc"])
-        records.append({
-            "status": "listed" if os.path.isfile(doc) and os.access(doc, os.R_OK) else "missing",
+        record = {
+            "status": "listed",
             "doc": doc,
             "name": entry.get("name"),
             "scoped_files": scoped,
             "local_only": bool(entry.get("local_only", False)),
-        })
+        }
+        if not os.path.isfile(doc):
+            record.update(status="missing", reason="not found")
+        elif not os.access(doc, os.R_OK):
+            record.update(status="missing", reason="not readable")
+        records.append(record)
     if not matched and changed:
         if os.path.realpath(top) == os.path.realpath(repo):
             top = os.path.abspath(repo)

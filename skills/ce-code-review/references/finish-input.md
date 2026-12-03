@@ -56,6 +56,7 @@ The dispatch context writes this file after every local reviewer is collected, a
     "coverage": "<the Coverage sentence the fold-in rules require for this outcome, or null>"
   },
   "review_policy": { "path": "<run-dir>/review-policy.md or null", "sources": ["<each REVIEW.md path read from the base>"] },
+  "design_docs": { "judged": [], "missing": [{ "name": "", "reason": "not found | not readable" }], "local_only": [], "errors": [] },
   "coverage_notes": []
 }
 ```

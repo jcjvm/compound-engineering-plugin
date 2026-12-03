@@ -1266,6 +1266,34 @@ describe("ce-code-review contract", () => {
     expect(scope).not.toMatch(/printf[^\n]*design-doc-resolve/)
   })
 
+  test("design review gaps from live checks stay closed", async () => {
+    const modes = await readRepoFile("skills/ce-code-review/references/modes-and-output.md")
+    const depth = await readRepoFile("skills/ce-code-review/references/depth-paths.md")
+    const route = await readRepoFile("skills/ce-code-review/references/select-and-route.md")
+    const persona = await readRepoFile(personaPromptPath("design-system-reviewer"))
+
+    // A caller can read the design-doc outcome, including which docs are local_only, from mode:agent JSON.
+    expect(modes).toContain("`coverage.design_docs`")
+    expect(modes).toMatch(/`local_only` \(names whose findings stay local\)/)
+    expect(await readRepoFile("skills/ce-code-review/references/finish-input.md")).toContain('"design_docs": {')
+    expect(await readRepoFile("skills/ce-code-review/references/finish-report.md")).toContain("into `coverage.design_docs`")
+
+    // Text that relies on a local_only doc never travels in an unflagged list.
+    expect(persona).toContain("never goes in `residual_risks` or `testing_gaps`")
+    expect(depth).toContain("never goes in `residual_risks` or `testing_gaps`")
+
+    // Lite credits design findings to the design-system method and does not lean on template or synthesis.
+    expect(depth).toContain('`reviewers: ["design-system"]`')
+    expect(modes).toContain('plus `"design-system"` when lite judged a design doc')
+    expect(persona).toContain("On the lite path")
+
+    // A missing doc names its reason and never prints the doc's path.
+    for (const text of [route, depth]) {
+      expect(text).toContain("design review: not run for <name> (design doc <reason>; check the design-systems list)")
+      expect(text).not.toContain("doc unreadable: <doc>")
+    }
+  })
+
   test("ce-code-review has no path that posts review comments", async () => {
     const root = path.join(process.cwd(), "skills/ce-code-review")
     for await (const file of new Bun.Glob("**/*").scan({ cwd: root, absolute: true, dot: true })) {

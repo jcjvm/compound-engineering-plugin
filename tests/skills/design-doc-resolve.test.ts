@@ -1,5 +1,5 @@
 import { spawnSync } from "child_process"
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "fs"
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import path from "path"
 import { afterAll, describe, expect, test } from "bun:test"
@@ -39,7 +39,7 @@ function listFile(body: string): string {
   return file
 }
 
-type Rec = { status: string; doc: string; name: string | null; scoped_files: string[]; local_only: boolean }
+type Rec = { status: string; doc: string; name: string | null; scoped_files: string[]; local_only: boolean; reason?: string }
 type Out = { records: Rec[]; errors: string[] }
 
 function resolve(cwd: string, changed: string[], list?: string, scopeJson = false): Out {
@@ -94,6 +94,30 @@ describe("design-doc-resolve", () => {
     expect(out.records).toHaveLength(1)
     expect(out.records[0].status).toBe("missing")
     expect(out.records[0].doc).toBe(doc)
+    expect(out.records[0].reason).toBe("not found")
+  })
+
+  test("a listed doc that exists but cannot be read says so", () => {
+    if (process.getuid?.() === 0) return
+    const doc = path.join(tempDir("doc"), "design.md")
+    writeFileSync(doc, "# Design\n")
+    chmodSync(doc, 0o000)
+    try {
+      const dir = repo("git@gitlab.com:acme/shop/monorepo.git")
+      const out = resolve(dir, ["repos/web/src/a.tsx"], listFile(WEB_LIST(doc)))
+      expect(out.records[0].status).toBe("missing")
+      expect(out.records[0].reason).toBe("not readable")
+    } finally {
+      chmodSync(doc, 0o644)
+    }
+  })
+
+  test("a found doc carries no reason", () => {
+    const doc = path.join(tempDir("doc"), "design.md")
+    writeFileSync(doc, "# Design\n")
+    const dir = repo("git@gitlab.com:acme/shop/monorepo.git")
+    const out = resolve(dir, ["repos/web/src/a.tsx"], listFile(WEB_LIST(doc)))
+    expect(out.records[0]).not.toHaveProperty("reason")
   })
 
   test("https and ssh forms of the same remote match", () => {

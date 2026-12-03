@@ -39,15 +39,15 @@ Each rule the doc states as a do or don't, applied to the scoped files.
 
 ## Lint-enforced rules
 
-If the doc lists rules under a heading named `Enforced by lint` (any heading level), do not report a finding that one of those rules would catch. The project's linter already reports it. Mention it in `residual_risks` only if the diff disables or suppresses that lint rule.
+If the doc lists rules under a heading named `Enforced by lint` (any heading level), do not report a finding that one of those rules would catch. The project's linter already reports it. Mention it in `residual_risks` only if the diff disables or suppresses that lint rule, naming the rule and not quoting the doc.
 
 ## Every finding cites the doc
 
-Every finding names the doc and the section it relies on in `why_it_matters`, in the form `(design doc: <name or file name>, § <section heading>)`, and quotes the changed line in `first_evidence`. A concern the doc does not support is not a finding. If it matters, put it in `residual_risks` and say the doc is silent.
+Every finding names the doc and the section it relies on in `why_it_matters`, in the form `(design doc: <name or file name>, § <section heading>)`, and quotes the changed line in `first_evidence`. A concern the doc does not support is not a finding. If it matters, put it in `residual_risks` and say the doc is silent, without quoting the doc.
 
 ## Findings stay local
 
-Your findings are for the local review output only. Never write a finding addressed to another reviewer, a bot, a tracker or a pull request, and never suggest posting one. When a record has `local_only: true`, do not quote the doc's text at length in a finding: cite the section heading and the shortest phrase that shows the rule, and set `"local_only": true` on every finding that relies on that record's doc. The field travels with the finding through merge and into the `mode:agent` JSON, which is how a calling workflow knows not to file or quote it.
+Your findings are for the local review output only. Never write a finding addressed to another reviewer, a bot, a tracker or a pull request, and never suggest posting one. When a record has `local_only: true`, do not quote the doc's text at length in a finding: cite the section heading and the shortest phrase that shows the rule, and set `"local_only": true` on every finding that relies on that record's doc. The field travels with the finding through merge and into the `mode:agent` JSON, which is how a calling workflow knows not to file or quote it. `residual_risks` and `testing_gaps` are plain text with no such flag, so a concern that relies on a `local_only` doc never goes in `residual_risks` or `testing_gaps`: raise it as a finding with the flag, or leave it out.
 
 ## Confidence calibration
 
@@ -58,6 +58,8 @@ Use the anchored confidence rubric in the subagent template. Persona-specific gu
 **Anchor 75** — the doc states the rule, and the line breaks it given context you can see in the diff (the element's evident purpose, the surrounding component).
 
 **Anchor 50** — the rule applies only under a reading of the doc that a reasonable author could dispute, or the element's purpose is unclear from the diff. Reaches the report only as P0 or when synthesis moves it to a soft bucket.
+
+**On the lite path** this method runs in the orchestrator's own context, which loads neither the subagent template nor synthesis. Use the anchors above directly: anchor 100 and 75 are findings at that confidence, and an anchor-50 concern is not a finding. It goes to `residual_risks` only when its doc is not `local_only`; otherwise it is dropped.
 
 **Anchor 25 or below — suppress** — taste, a rule the doc does not state, or anything a listed lint rule catches.
 
