@@ -133,7 +133,7 @@ Minimum shape:
   "deployment_notes": [],
   "residual_risks": [],
   "testing_gaps": [],
-  "coverage": {"depth": "lite | focused | full"},
+  "coverage": {"depth": "lite | focused | full", "notes": []},
   "artifact_path": "<resolved-run-dir>",
   "run_id": "<run-id>"
 }
@@ -146,6 +146,8 @@ Minimum shape:
 ```
 
 On the full path, copy `outcome` and `coverage` verbatim from the `peer` record in `finish-input.json`; the focused path fills them from its own fold-in, using the same outcome names and Coverage sentences. `folded` is the only outcome in which a peer artifact was folded into this review. Every other outcome means no peer artifact was folded, and `coverage` says why and what covered the lens instead. An outcome other than `folded` never changes `status`.
+
+`coverage.notes` holds the report's Coverage sentences, one string each, in report order, on every path. It is the only prose in `coverage`: never add other prose keys. Docs are named only by the design-doc naming rule. A caller that files or posts Coverage drops each sentence naming a `coverage.design_docs.local_only` doc.
 
 When the design-doc resolver returned any record or error, every path adds `coverage.design_docs`: `judged` (names of docs judged), `missing` (objects `{name, reason}`), `local_only` (names whose findings stay local), and `errors` (the resolver's errors, verbatim). Names follow the design-doc gate's naming rule, never a doc's full path. A caller reads `local_only` here to know which findings and Coverage text it must never file, quote or post.
 

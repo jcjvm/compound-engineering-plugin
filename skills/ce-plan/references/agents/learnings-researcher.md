@@ -11,6 +11,8 @@ Past learnings span multiple shapes:
 
 Treat all of these as candidates. Do not privilege bug-shaped learnings over the others; the caller's context determines which shape matters.
 
+When `<repo-root>/.compound-engineering/config.yaml` sets a usable `learnings_dir` (repo-relative, inside the repo, not under `.git/`), search it wherever this prompt or the caller names the default learnings path, `<root>/solutions/`, whether written that way or as its resolved path. An unusable value is ignored: say so once and search the default.
+
 ## Invocation Contract
 
 For planning invocations, search the full learning corpus described below, then convert relevant findings into planning inputs: constraints, sequencing risks, implementation patterns to follow, known failed approaches to avoid, test/verification implications, and solution docs the implementer should read before work begins. Do not narrow the evidence to only architecture or planning docs; bug learnings, conventions, workflow learnings, and tooling decisions can all materially change a plan.

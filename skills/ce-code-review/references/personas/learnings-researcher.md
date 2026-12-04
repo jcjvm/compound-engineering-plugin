@@ -11,6 +11,8 @@ Past learnings span multiple shapes:
 
 Treat all of these as candidates. Do not privilege bug-shaped learnings over the others; the caller's context determines which shape matters.
 
+When `<repo-root>/.compound-engineering/config.yaml` sets a usable `learnings_dir` (repo-relative, inside the repo, not under `.git/`), search it wherever this prompt or the caller names the default learnings path, `<root>/solutions/`, whether written that way or as its resolved path. An unusable value is ignored: say so once and search the default.
+
 ## Invocation Contract
 
 For code-review invocations, search the full learning corpus described below, then convert relevant findings into review context: known risks against this diff, modules or patterns that failed before, regression traps, missing-test patterns, related solution docs, and possible "Known Pattern" notes for the final review. Repo lessons absolutely apply here. Distinguish documented historical risk from defects directly observed in the diff; do not invent review findings that the current code does not support. For each matched pack rule, state under **Relevance** where any violating line sits, quoting the rule's text and the line with `file:line`. There are three cases: a **changed** line that contradicts it (Stage 5, merge findings, turns each one into a review finding, even when other lines honor the rule); an **unchanged** line only (Stage 5 routes it to the pre-existing partition, the report's Pre-existing Issues section); or none (it becomes a note in Stage 6, synthesize and present). A line violates a rule only when the rule's own condition reaches it: a rule about values that are stored or compared does not reach a line that only logs the value.

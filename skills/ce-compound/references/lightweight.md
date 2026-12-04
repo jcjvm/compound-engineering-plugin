@@ -1,5 +1,7 @@
 # Lightweight mode
 
+**Learnings directory.** When `<repo-root>/.compound-engineering/config.yaml` sets `learnings_dir`, every `<root>/solutions/` path in this run means that directory. Validate it like `docs_root` and stop with an error naming `learnings_dir` when it is unusable.
+
 ### Lightweight Mode
 
 <critical_requirement>

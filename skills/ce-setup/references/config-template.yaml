@@ -1,5 +1,5 @@
 # Compound Engineering -- repo config
-# ce-config-template-version: 3
+# ce-config-template-version: 4
 # Copy to .compound-engineering/config.yaml in your project root (team defaults).
 # Optional override: .compound-engineering/config.local.yaml, same keys.
 # Ordinary keys: local wins when set, then this file, then the skill default.
@@ -24,6 +24,12 @@
 # the location you configured away from. `/ce-setup` reports the resolved root.
 
 # docs_root: .compound-engineering/artifacts   # repo-relative dir (default: docs)
+
+# --- Learnings directory ---
+# Where learnings live (ce-compound writes, learnings researchers read). Unset -> <docs_root>/solutions.
+# Same rules as docs_root: repo-relative, read only from this file, invalid stops ce-compound; readers ignore it.
+
+# learnings_dir: docs/wiki/solutions   # repo-relative dir (default: <docs_root>/solutions)
 
 # --- Product pulse ---
 # Settings written by /ce-product-pulse first-run interview. Re-run the skill with

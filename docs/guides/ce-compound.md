@@ -219,7 +219,7 @@ A few phrases in those standing lines are load-bearing:
 docs/solutions/[category]/[filename].md
 ```
 
-That is the default root; the store follows `docs_root` if it is set in `config.yaml`, so on a project that relocates CE artifacts the path is `<docs_root>/solutions/...`. Categories are auto-detected. Bug-track examples: `build-errors/`, `test-failures/`, `runtime-errors/`, `performance-issues/`, `database-issues/`, `security-issues/`, `ui-bugs/`, `integration-issues/`, `logic-errors/`. Knowledge-track examples: `architecture-patterns/`, `design-patterns/`, `tooling-decisions/`, `conventions/`, `workflow-issues/`, `developer-experience/`, `documentation-gaps/`, `best-practices/`.
+That is the default root; the store is `learnings_dir` when it is set in `config.yaml`, else it follows `docs_root`, so on a project that relocates CE artifacts the path is `<docs_root>/solutions/...` (see [configuration](./configuration.md)). Categories are auto-detected. Bug-track examples: `build-errors/`, `test-failures/`, `runtime-errors/`, `performance-issues/`, `database-issues/`, `security-issues/`, `ui-bugs/`, `integration-issues/`, `logic-errors/`. Knowledge-track examples: `architecture-patterns/`, `design-patterns/`, `tooling-decisions/`, `conventions/`, `workflow-issues/`, `developer-experience/`, `documentation-gaps/`, `best-practices/`.
 
 The doc carries YAML frontmatter (`module`, `tags`, `problem_type`, and so on) for searchability. `scripts/validate-frontmatter.py` catches silent corruption, and `scripts/validate-doc-claims.py` checks the body's cited paths and line numbers, SHAs, links, and drafting scaffold against the tree.
 
@@ -427,7 +427,7 @@ Captures add docs. A refresh keeps the set lean. Without refreshes, captures eve
 | `mode:refresh mode:non-interactive` | Add to any of the above for a schedule or another skill. The plain word `refresh` does not start an unattended sweep, because capture takes free-text context. No prompts. Unambiguous actions apply; the rest are stale-marked or recommended. Deprecated alias: `mode:headless`. |
 | `create a CONCEPTS.md` / `build the concept map` | Interactive: ask whether to bootstrap the glossary or run a refresh. Non-interactive: run a refresh and note that a standalone bootstrap was not run. |
 
-Default review root: `docs/solutions/` (follows `docs_root` if set). `README.md` files and anything under `_archived/` are not review candidates. Catalog README rows still update when a listed doc is removed or renamed. If `_archived/` exists, the report flags it for cleanup.
+Default review root: `docs/solutions/` (`learnings_dir` if set, else follows `docs_root`). `README.md` files and anything under `_archived/` are not review candidates. Catalog README rows still update when a listed doc is removed or renamed. If `_archived/` exists, the report flags it for cleanup.
 
 On the default branch, non-interactive commits on a named branch and attempts a PR. Interactive asks: branch + PR, commit here, or don't commit.
 

@@ -1294,6 +1294,38 @@ describe("ce-code-review contract", () => {
     }
   })
 
+  test("design review follow-ups from the Codex parity run stay closed", async () => {
+    const modes = await readRepoFile("skills/ce-code-review/references/modes-and-output.md")
+    const depth = await readRepoFile("skills/ce-code-review/references/depth-paths.md")
+    const persona = await readRepoFile(personaPromptPath("design-system-reviewer"))
+
+    // A large design doc is read by section, and Coverage says which sections.
+    expect(persona).toContain("A larger doc is read by section")
+    expect(persona).toContain("Coverage names the sections read")
+    expect(depth).toContain("a large doc by section, as the persona says")
+
+    // Prose coverage has one home in mode:agent JSON.
+    expect(modes).toContain('"coverage": {"depth": "lite | focused | full", "notes": []}')
+    expect(modes).toContain("It is the only prose in `coverage`: never add other prose keys.")
+
+    // Every learnings reader honors a configured learnings directory.
+    for (const file of [
+      "skills/ce-code-review/references/personas/learnings-researcher.md",
+      "skills/ce-plan/references/agents/learnings-researcher.md",
+      "skills/ce-optimize/references/agents/learnings-researcher.md",
+      "skills/ce-ideate/references/agents/learnings-researcher.md",
+    ]) {
+      expect(await readRepoFile(file)).toContain("search it wherever this prompt or the caller names the default learnings path")
+    }
+    expect(await readRepoFile("skills/ce-code-review/references/scope.md")).toContain('--learnings-dir "<learnings>"')
+    for (const file of ["select-and-route.md", "persona-catalog.md", "dispatch-reviewers.md"]) {
+      expect(await readRepoFile(`skills/ce-code-review/references/${file}`)).toContain("`<learnings>` from Stage 1b")
+    }
+    for (const file of ["research.md", "lightweight.md", "refresh/overview.md"]) {
+      expect(await readRepoFile(`skills/ce-compound/references/${file}`)).toContain("sets `learnings_dir`, every `<root>/solutions/` path in this run means that directory")
+    }
+  })
+
   test("ce-code-review has no path that posts review comments", async () => {
     const root = path.join(process.cwd(), "skills/ce-code-review")
     for await (const file of new Bun.Glob("**/*").scan({ cwd: root, absolute: true, dot: true })) {

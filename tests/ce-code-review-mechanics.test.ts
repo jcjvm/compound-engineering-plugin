@@ -601,6 +601,38 @@ describe("ce-code-review deterministic mechanics", () => {
     expect(JSON.parse(result.stdout).has_learnings_corpus).toBe(true)
   })
 
+  test("scope helper reads the corpus from learnings_dir when the caller passes one", () => {
+    const { dir, base } = fixtureRepo()
+    mkdirSync(path.join(dir, "docs", "wiki", "solutions"), { recursive: true })
+    const dflt = JSON.parse(run("python3", [SCOPE_SCRIPT, "--base", base], dir).stdout)
+    expect(dflt.has_learnings_corpus).toBe(false)
+    const wiki = JSON.parse(
+      run("python3", [SCOPE_SCRIPT, "--base", base, "--learnings-dir", "docs/wiki/solutions"], dir).stdout,
+    )
+    expect(wiki.has_learnings_corpus).toBe(true)
+    // An unsubstituted placeholder falls back to <docs_root>/solutions.
+    mkdirSync(path.join(dir, "docs", "solutions"), { recursive: true })
+    const placeholder = JSON.parse(
+      run("python3", [SCOPE_SCRIPT, "--base", base, "--learnings-dir", "<learnings>"], dir).stdout,
+    )
+    expect(placeholder.has_learnings_corpus).toBe(true)
+  })
+
+  test("scope helper ignores an absolute, escaping or .git learnings_dir and checks the default", () => {
+    const { dir, base } = fixtureRepo()
+    mkdirSync(path.join(dir, "outside-probe"), { recursive: true })
+    for (const bad of ["/etc", "../outside", ".git", ".git/hooks", "."]) {
+      const result = run("python3", [SCOPE_SCRIPT, "--base", base, "--learnings-dir", bad], dir)
+      expect(result.status).toBe(0)
+      expect(JSON.parse(result.stdout).has_learnings_corpus).toBe(false)
+    }
+    mkdirSync(path.join(dir, "docs", "solutions"), { recursive: true })
+    for (const bad of ["/etc", ".git"]) {
+      const result = run("python3", [SCOPE_SCRIPT, "--base", base, "--learnings-dir", bad], dir)
+      expect(JSON.parse(result.stdout).has_learnings_corpus).toBe(true)
+    }
+  })
+
   test("scope helper falls back to the default root for an unsubstituted or empty docs_root", () => {
     const { dir, base } = fixtureRepo()
     mkdirSync(path.join(dir, "docs", "solutions"), { recursive: true })
