@@ -11,6 +11,8 @@ Past learnings span multiple shapes:
 
 Treat all of these as candidates. Do not privilege bug-shaped learnings over the others; the caller's context determines which shape matters.
 
+When `<repo-root>/.compound-engineering/config.yaml` sets a usable `learnings_dir` (repo-relative, inside the repo, not under `.git/`), search it wherever this prompt or the caller names the default learnings path, `<root>/solutions/`, whether written that way or as its resolved path. An unusable value is ignored: say so once and search the default.
+
 ## Invocation Contract
 
 For optimization invocations, search the full learning corpus described below, then convert relevant findings into optimization inputs: prior benchmark data, measurement methods, known bottlenecks, previous optimization attempts, performance regressions, experiment-design traps, and verification approaches. Do not narrow the evidence to only performance issues; tooling decisions, architecture patterns, and workflow learnings may determine what can be measured or improved safely.

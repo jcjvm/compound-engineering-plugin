@@ -113,6 +113,11 @@ def unique_merge_base(base: str, head: str) -> str | None:
 DEFAULT_DOCS_ROOT = "docs"
 
 
+def is_substituted(value: str | None) -> bool:
+    """False for an empty value or one still holding a ``<placeholder>``."""
+    return bool(value) and "<" not in value and ">" not in value
+
+
 def normalize_docs_root(docs_root: str | None) -> str:
     """Fall back to the default root for an unset, empty, or unsubstituted value.
 
@@ -123,7 +128,7 @@ def normalize_docs_root(docs_root: str | None) -> str:
     behavior. This keeps the common default-config case correct even when the
     caller forgets to substitute.
     """
-    if not docs_root or "<" in docs_root or ">" in docs_root:
+    if not is_substituted(docs_root):
         return DEFAULT_DOCS_ROOT
     return docs_root
 
@@ -148,22 +153,28 @@ def repo_root() -> Path:
     return Path.cwd().resolve()
 
 
-def has_learnings_corpus(docs_root: str | None) -> bool:
-    """Whether a `<docs_root>/solutions` learnings corpus exists.
+def corpus_dir(repo: Path, relative: str) -> Path | None:
+    """The resolved directory, or None when it is absolute, outside the repo, or under .git."""
+    if os.path.isabs(relative):
+        return None
+    candidate = (repo / relative).resolve()
+    if repo not in candidate.parents or candidate.is_relative_to(repo / ".git"):
+        return None
+    return candidate
 
-    docs_root is the artifact root resolved by the calling skill (default
-    ``docs``). Guard it the way the skill-prose rule does: normalize an
-    unset/placeholder value to the default, and treat a value that is absolute
-    or escapes the repository as absent rather than probing an out-of-repo path.
+
+def has_learnings_corpus(docs_root: str | None, learnings_dir: str | None = None) -> bool:
+    """Whether the learnings corpus exists.
+
+    The corpus is a usable ``learnings_dir`` when the caller passes one; an
+    unusable or unsubstituted value is ignored, as the learnings readers ignore
+    it, and the default ``<docs_root>/solutions`` is checked instead.
     """
-    docs_root = normalize_docs_root(docs_root)
-    if os.path.isabs(docs_root):
-        return False
     repo = repo_root()
-    candidate = (repo / docs_root / "solutions").resolve()
-    if repo not in candidate.parents and candidate != repo:
-        return False
-    return candidate.is_dir()
+    candidate = corpus_dir(repo, learnings_dir) if is_substituted(learnings_dir) else None
+    if candidate is None:
+        candidate = corpus_dir(repo, os.path.join(normalize_docs_root(docs_root), "solutions"))
+    return candidate is not None and candidate.is_dir()
 
 
 PACKS_RESOLVER = Path(__file__).resolve().parent / "packs-resolve.py"
@@ -210,14 +221,14 @@ def declared_packs() -> tuple[bool | None, int]:
     return declared, 0
 
 
-def repo_signals(docs_root: str | None, local_scope: bool) -> dict[str, object]:
+def repo_signals(docs_root: str | None, local_scope: bool, learnings_dir: str | None = None) -> dict[str, object]:
     """Facts about the repo, not the diff: present in every result shape.
 
     `declared_packs` describes the local checkout's config, which is not the
     reviewed tree's config in remote scope, so it is evaluated only when
     `local_scope` is true and reported as ``None`` otherwise.
     """
-    learnings_corpus = has_learnings_corpus(docs_root)
+    learnings_corpus = has_learnings_corpus(docs_root, learnings_dir)
     declared, pack_roots = declared_packs() if local_scope else (None, 0)
     return {
         "has_learnings_corpus": learnings_corpus,
@@ -301,11 +312,12 @@ def main() -> int:
     parser.add_argument("--base", required=True)
     parser.add_argument("--head")
     parser.add_argument("--docs-root", default="docs")
+    parser.add_argument("--learnings-dir")
     args = parser.parse_args()
 
     # Remote scope (pr-remote / branch-remote) always passes --head, even when a
     # best-effort fetch left it empty; the local config is not that tree's config.
-    repo = repo_signals(args.docs_root, local_scope=args.head is None)
+    repo = repo_signals(args.docs_root, local_scope=args.head is None, learnings_dir=args.learnings_dir)
 
     if not valid_commit(args.base):
         print(json.dumps(fail_closed("invalid base endpoint", repo), sort_keys=True))

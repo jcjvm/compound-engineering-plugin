@@ -2,6 +2,8 @@
 
 **Why one learning per run.** Grounding, overlap detection, and cross-referencing all assume a single solved problem, and each run grounds fresh against the tree. Batching several learnings through one run and stitching cross-references between the drafts afterward is how drafting-context numbering ("Learning 3") leaks into a written doc.
 
+**Learnings directory.** When `<repo-root>/.compound-engineering/config.yaml` sets `learnings_dir`, every `<root>/solutions/` path in this run means that directory. Validate it like `docs_root` and stop with an error naming `learnings_dir` when it is unusable.
+
 ### Phase 0.5: Auto Memory Scan
 
 Before launching Phase 1 subagents, check the auto-memory block injected into your system prompt for notes relevant to the problem being documented.

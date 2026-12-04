@@ -7,7 +7,7 @@ Run `/ce-setup` to create `config.yaml` and refresh the committed `.compound-eng
 ## How keys resolve
 
 - **Ordinary keys:** read `config.local.yaml`, then `config.yaml`. The first active (non-commented) value wins. A missing file is skipped. Invalid or empty scalars continue to the next layer, then the skill default. A present list or map, including empty, replaces the whole key.
-- **`docs_root`:** read only from `config.yaml`. A `docs_root` in `config.local.yaml` is ignored.
+- **`docs_root` and `learnings_dir`:** read only from `config.yaml`. Either key in `config.local.yaml` is ignored.
 - **Gitignore does not change resolution.** Either file works whether ignored or committed.
 - A current-task instruction still wins over config. Session and project instructions already in context can override or narrow it.
 
@@ -90,6 +90,7 @@ All settings are optional. Commented examples are documentation, not active valu
 | Consumer | Options | Purpose and values |
 |---|---|---|
 | all artifact-writing skills | `docs_root` | Repo-relative folder every CE artifact subdirectory lives under. Set only in `config.yaml`. Unset -> `docs`. See [Artifact root](#artifact-root). |
+| learnings readers and [`ce-compound`](./ce-compound.md) | `learnings_dir` | Repo-relative folder where learnings live, when not `<docs_root>/solutions` (for example a wiki's `docs/wiki/solutions`). Set only in `config.yaml`. An unusable value stops `ce-compound` with an error; readers ignore it, search the default and say so. |
 | [`ce-ideate`](./ce-ideate.md), [`ce-brainstorm`](./ce-brainstorm.md), [`ce-plan`](./ce-plan.md) | `ideate_output`, `brainstorm_output`, `plan_output` | Artifact format: `md` or `html`. Defaults are HTML for ideation and markdown for brainstorms/plans. Headless and pipeline runs resolve the format the same way; nothing forces markdown. |
 | [`ce-plan`](./ce-plan.md) | `plan_skip_scoping_confirm` | `true` skips the normal pre-plan scope confirmation; default `false`. It does not suppress genuine blockers or the post-plan menu. |
 | [`ce-plan`](./ce-plan.md), [`ce-brainstorm`](./ce-brainstorm.md) | `plan_model`, `brainstorm_model` | Model elevation: send the reasoning-heavy step to a named model (e.g. `fable`, `opus`) instead of the session model. Value is a model alias; a prompt request or an orchestrator's `plan_model:<alias>` carrier (e.g. from `lfg`, honored even in pipeline mode) overrides it. Takes effect on every harness: natively where the host serves the model, else via the Claude CLI, else inline. Whenever one of these skills runs a Bake-off, automatically in planning or on request, pass the corresponding choice as a candidate model preference. Bake-off owns its dispatch: native access, authorized model CLIs, then fresh same-host agents on failure, subject to explicit model restrictions. With no preference, it seeks model-family diversity. Planning still has a final authoring call, while brainstorming replaces its ordinary generation. No default (elevation off). |

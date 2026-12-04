@@ -2,6 +2,8 @@
 
 Audit the learnings under `<root>/solutions/` against the current codebase, apply the maintenance actions the evidence supports, and deliver a complete per-doc report plus committed changes. The report and the corrected document set are the deliverables. The store only compounds value if every doc can be trusted.
 
+**Learnings directory.** When `<repo-root>/.compound-engineering/config.yaml` sets `learnings_dir`, every `<root>/solutions/` path in this run means that directory. Validate it like `docs_root` and stop with an error naming `learnings_dir` when it is unusable.
+
 
 ## Mode
 
